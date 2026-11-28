@@ -32,6 +32,9 @@ pub struct Table {
     /// Cells whose value or formula is set twice: (the later record, the
     /// earlier one). A comment in a record of its own isn't one.
     pub duplicates: Vec<(usize, usize)>,
+    /// The last row and the last column with a cell, found once: readers
+    /// ask for them in loops over the rows.
+    used: (u32, u32),
 }
 
 /// Does a record of this type move the cursor?
@@ -107,6 +110,7 @@ impl Table {
                 }
             }
         }
+        table.used = table.cells.keys().fold((0, 0), |(r, c), &(row, col)| (r.max(row), c.max(col)));
         table
     }
 
@@ -127,14 +131,12 @@ impl Table {
 
     /// The rows: the last row with a cell, or `B`'s, whichever is more.
     pub fn rows(&self) -> u32 {
-        let used = self.cells.keys().map(|&(r, _)| r).max().unwrap_or(0);
-        used.max(self.bounds.map_or(0, |b| b.0))
+        self.used.0.max(self.bounds.map_or(0, |b| b.0))
     }
 
     /// The columns, likewise.
     pub fn cols(&self) -> u32 {
-        let used = self.cells.keys().map(|&(_, c)| c).max().unwrap_or(0);
-        used.max(self.bounds.map_or(0, |b| b.1))
+        self.used.1.max(self.bounds.map_or(0, |b| b.1))
     }
 }
 
