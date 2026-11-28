@@ -52,11 +52,12 @@ pub enum ValueKind {
 pub fn scan(src: &str, mut f: impl FnMut(Piece, usize, usize, usize, &str)) {
     let src = src.strip_prefix('\u{FEFF}').unwrap_or(src);
     let mut ended = false;
-    let mut lines = src.split('\n').peekable();
+    // Every line, `\r\n`, `\n` or a lone `\r` ending it (`parser_rs::lines`).
+    let mut lines = parser_rs::lines::split(src).peekable();
     let mut line = 0;
     while let Some(raw) = lines.next() {
         line += 1;
-        let text = raw.strip_suffix('\r').unwrap_or(raw);
+        let text = raw;
         let ascii = text.is_ascii();
         // The column of byte offset `b`: the byte itself on an ASCII line.
         let col = |b: usize| {
